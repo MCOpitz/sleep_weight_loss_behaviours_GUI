@@ -1,0 +1,519 @@
+#Preparing the dataset
+
+#Path to file
+inpath <- "[insert path]"
+
+#Path to store results
+outpath <- "[insert path]"
+
+#loading packages
+library(tidyverse)
+library(haven)
+library(foreign)
+library(naniar)
+
+#-------------------------------------------------------------------------------------------------
+
+#Reading in data from wave 1 (age 9), wave 2 (age 13), wave 3 (age 17/18)
+
+gui_wave1 <-read_sav(file=paste0(inpath,"/GUI Data_9YearCohort.sav"))
+
+#gui_wave1_long <-read_sav(file=paste0(inpath,"/XGUI Data_9YearCohort.sav"))
+
+gui_wave2 <-read_sav(file=paste0(inpath,"/GUI Data_ChildCohortWave2.sav"))
+
+gui_wave3 <-read_sav(file=paste0(inpath,"/GUI Data_ChildCohortWave3_V1.3.sav"))
+
+#------------------------------------------------------------------------------------------------
+#select only relevant variables for smaller analysis datasets
+
+gui_wave1_relevant <-
+  gui_wave1[c("ID", "TC2","Wgt_9yr", "Gross_9yr", "MMJ18", "MMJ19a", "MMJ19b", "MMJ19c", "MMJ19d", "MMJ19e", "MMJ19f", "CCS20", "CCS21Aa", "CCS21Ab", "CCS21Ac", "CCS21Ad", "CCS21Ae", "CCS21Af", "CCS21B", "intChildcms", "intChildkgms")]
+
+gui_wave1_relevant$ID1 <- gui_wave1_relevant$ID
+
+gui_wave2_relevant <-
+  gui_wave2[c("id", "wgt_13yr", "gross_13yr", "pc2e11", "pc2e12a", "pc2e12b", "pc2e12c", "pc2e12d", "pc2e12e", "pc2e12f", "pc2e12g", "pc2e12h", "pc2e12i", "pc2e12j", "pc2e13", "pc2e14", "cq2q42", "cq2q43", "cq2q44a", "cq2q44b", "cq2q44c", "cq2q44d", "cq2q44e", "cq2q44f", "cq2q44g", "cq2q44h", "cq2q44i", "cq2q45a", "cq2q45b", "cq2q45c", "cq2q45d", "cq2q45e", "cq2q45f", "cq2q45g", "cq2q45h", "cq2q45i", "cq2q45j", "cq2q45k", "cq2q46a", "cq2q46b", "cq2q46c", "cq2q46d", "cq2q46e", "cq2q46f", "cq2q46g", "cq2q46h", "cq2q54", "cq2q55", "cq2q56", "cq2q57", "cq2q58", "w2depression_c", "w2intchildbmi", "w2intchildbmi_rec", "w2eincquin")]
+
+#rename id to ID in wave 2
+gui_wave2_relevant$ID <- gui_wave2_relevant$id
+
+gui_wave3_relevant <-
+  gui_wave3[c("ID", "WGT_17YRa", "GROSS_17YRa", "WGT_17YRb", "GROSS_17YRb", "cq3n11", "cq3n12", "cq3n13", "cq3n14", "cq3n15", "cq3n16a", "cq3n16b", "cq3n16c", "cq3n16d", "cq3n16e", "cq3n16f", "cq3n17a", "cq3n17b", "cq3n17c", "cq3n17d", "cq3n17e", "cq3n17f", "cq3n17g", "cq3n17goth_code1", "cq3n17goth_code2", "cq3sf3", "w3intchildbmi", "w3intchildbmi_CAT", "cq3sn1a", "cq3sn1b")]
+
+gui_wave3_relevant$ID3 <- gui_wave3_relevant$ID
+#-----------------------------------------------------------------------------------------------------------------
+
+#Merge datasets across waves
+gui_1_and_2 <- merge(x=gui_wave1_relevant, 
+                     y=gui_wave2_relevant,
+                     by.x = c("ID"),
+                     by.y = c("ID"),
+                     all.x = TRUE, all.y = 
+                       TRUE)
+
+gui_merged <- merge(x=gui_1_and_2, 
+                    y=gui_wave3_relevant,
+                    by.x = c("ID"),
+                    by.y = c("ID"),
+                    all.x = TRUE, all.y = 
+                      TRUE)
+#--------------------------------------------------------------------------------------------
+#Overview participants demographics
+table(gui_merged$TC2) #gender
+table(gui_merged$w3intchildbmi_CAT) #BMI categories at age 17/18
+table(gui_merged$w2eincquin) #income quintiles at age 13
+
+gui_merged %>%
+  group_by(TC2) %>%
+  summarize(mean_score = mean(w2depression_c, na.rm=TRUE),
+            count = n())
+
+summary(gui_merged$w2depression_c)
+
+gui_merged %>%
+  group_by(TC2) %>%
+  summarize(
+    non_missing = sum(!is.na(w2depression_c)),  # Count non-NA values
+    missing = sum(is.na(w2depression_c))       # Count NA values
+  )
+
+#IDs completed at all three timepoints
+gui_merged$complete <- ifelse(!is.na(gui_merged$ID1) & !is.na(gui_merged$id) & !is.na(gui_merged$ID3), 1, 0)
+
+table(gui_merged$complete) 
+#--------------------------------------------------------------------------------------------
+
+#Illustrating missingness of ED risk factors (assessed at wave 2 = 13 years)
+gui_merged <- gui_merged %>%
+  mutate(missing_ED_var = ifelse((!is.na(cq2q55)) & (!is.na(cq2q56)) & (!is.na(cq2q57)) & (!is.na(cq2q58)), 1,
+                                 ifelse((is.na(cq2q55)) & (is.na(cq2q56)) & (is.na(cq2q57)) & (is.na(cq2q58)), 0, 2)))
+
+table(gui_merged$missing_ED_var) #n=7409 completed all ED risk variables, n=16 completed some but not all, n=1143 of the original sample did not complete any of the items
+
+#Illustrating missingness of sleep variables (assessed at wave 3 = 17/18 years)
+gui_merged <- gui_merged %>%
+  mutate(missing_sleep_var = ifelse((!is.na(cq3n11)) & (!is.na(cq3n12)) & (!is.na(cq3n13)) & (!is.na(cq3n14)) & (!is.na(cq3n15)), 1,
+                                    ifelse((is.na(cq3n11)) & (is.na(cq3n12)) & (is.na(cq3n13)) & (is.na(cq3n14)) & (is.na(cq3n15)), 0, 2)))
+
+table(gui_merged$missing_sleep_var) #n=6148 completed all sleep variables, n=2357 did not complete any, n=63 completed variables partly
+
+#creating a variable to indicate who completed all ED risk variables at wave 2 and all sleep variables at wave 3
+
+gui_merged$complete_ED_sleep <- ifelse(gui_merged$missing_ED_var == 1 & gui_merged$missing_sleep_var == 1, 1, 0)
+
+table(gui_merged$complete_ED_sleep) 
+
+#creating a variable to indicate who has completed ED risk variables, sleep variables and gender (reported by parents at age 9)
+
+gui_merged$complete_ED_sleep_gender <- ifelse(gui_merged$missing_ED_var == 1 & gui_merged$missing_sleep_var == 1 & (!is.na(gui_merged$TC2)), 1, 0)
+
+table(gui_merged$complete_ED_sleep_gender) 
+
+#fulfilling inclusion criteria -> n=5705
+
+#---------------------------------------------------------------------------------------------
+
+#Selecting the sub-dataset which only includes adolescents who completed both the ED risk variables and sleep variables
+
+gui_final <- subset(gui_merged, complete_ED_sleep_gender == 1)
+
+#---------------------------------------------------------------------------------------------
+
+#Testing for differences between excluded and included participants
+
+#gender differences between included and excluded participants 
+
+# Chi-squared test Gender
+chi_test_gender <- chisq.test(gui_merged$TC2, gui_merged$complete_ED_sleep_gender)
+print(chi_test_gender)
+
+# Chi-squared test Household Income
+chi_test_householdincome <- chisq.test(gui_merged$w2eincquin, gui_merged$complete_ED_sleep_gender)
+print(chi_test_householdincome)
+
+table_hi <- table(gui_merged$w2eincquin, gui_merged$complete_ED_sleep_gender)
+
+prop_table <- prop.table(table_hi, margin = 2)
+print(prop_table)
+
+barplot(prop_table, beside = TRUE, 
+        legend = TRUE,
+        main = "Household Income Proportion by Group",
+        xlab = "Group", 
+        ylab = "Proportion",
+        names = c("Excluded", "Included"))
+
+#----------------------------------------------------------------------------------------------
+
+#Testing if everyone who has reported sleep difficulties, specified the type of sleep difficulties experienced
+
+specific_sleep_difficulty_affirmed <- (gui_final$cq3n16a == 1) | (gui_final$cq3n16b == 1) | (gui_final$cq3n16c == 1) | (gui_final$cq3n16d == 1) | (gui_final$cq3n16e == 1) | (gui_final$cq3n16f == 1)
+
+# specifying all those participants who indicated a sleep difficulty and who do not have missing values
+sleep_difficulty <- gui_final$cq3n15 < 3 & !is.na(gui_final$cq3n15)
+
+# Check if all participants who affirmed sleep difficulties also affirmed at least one specific sleep difficulty
+all(sleep_difficulty[sleep_difficulty] == specific_sleep_difficulty_affirmed[sleep_difficulty], na.rm = TRUE) #all participants who affirmed a sleep difficulty, also indicated which sleep difficulty they experienced 
+
+#-----------------------------------------------------------------------------------------------
+
+#Descriptives
+#Load relevant packages
+
+install.packages("NHANES") 
+library(NHANES) 
+library(dplyr)
+install.packages("naniar")
+library(naniar) 
+
+#-----------------------------------------------------------------------------------------------
+
+#re-naming variables in both the complete and the full dataset
+
+#restrictive eating
+gui_final$exercise <- gui_final$cq2q55
+gui_final$dieting <- gui_final$cq2q56
+gui_final$weighing <- gui_final$cq2q57
+gui_final$weightloss <- gui_final$cq2q58
+
+gui_merged$exercise <- gui_merged$cq2q55
+gui_merged$dieting <- gui_merged$cq2q56
+gui_merged$weighing <- gui_merged$cq2q57
+gui_merged$weightloss <- gui_merged$cq2q58
+
+#-----------------------------------------------------------------------------------------------
+
+#Item-level missingness -> investigating patterns of missingness 
+
+#-----------------------------------------------------------------------------------------------
+
+#Select relevant variables (restrictive eating variables)
+
+myvars <- c("exercise", "dieting", "weighing", "weightloss")
+final_relevant <- gui_merged[myvars]
+
+# Get number of missings per variable (n and %) 
+
+miss_var_summary(final_relevant) 
+miss_var_table(final_relevant) 
+
+# Get number of missings per participant (n and %) 
+
+miss_case_summary(final_relevant) 
+miss_case_table(final_relevant) 
+
+# Which variables contain the most missing variables? 
+
+gg_miss_var(final_relevant) 
+
+# Which combinations of variables occur to be missing together? 
+
+gg_miss_upset(final_relevant) 
+
+#Investigating Little's MAR test 
+
+mcar_test(final_relevant)#n.s.
+
+#------------------------------------------------------------------------------------------
+
+#Creating missing data dummy variable to investigate patterns of missingness
+
+gui_merged$missingness_exercise <- ifelse(is.na(gui_merged$exercise), 1, 0)
+gui_merged$missingness_dieting <- ifelse(is.na(gui_merged$dieting), 1, 0)
+gui_merged$missingness_weighing <- ifelse(is.na(gui_merged$weighing), 1, 0)
+gui_merged$missingness_weightloss <- ifelse(is.na(gui_merged$weightloss), 1, 0)
+
+
+#Predicting missingness using multiple predictors (gender, BMI, household income)
+
+missingness1 <- glm(missingness_exercise~TC2 + w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness1)
+exp(cbind(Odds_Ratio = coef(missingness1), confint(missingness1)))
+
+missingness2 <- glm(missingness_dieting~TC2 + w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness2)
+exp(cbind(Odds_Ratio = coef(missingness2), confint(missingness2)))
+
+missingness3 <- glm(missingness_weighing~TC2 + w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness3)
+exp(cbind(Odds_Ratio = coef(missingness3), confint(missingness3)))
+
+missingness4 <- glm(missingness_weightloss~TC2 + w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness4)
+exp(cbind(Odds_Ratio = coef(missingness4), confint(missingness4)))
+
+#all n.s.
+
+#------------------------------------------------------------------------------------------
+
+#Creating missing data dummy variable to investigate patterns of missingness for sleep, gender, depressive symptoms, and online behaviour
+
+gui_merged$missingness_gender <- ifelse(is.na(gui_merged$TC2), 1, 0)
+gui_merged$missingness_sleep <- ifelse(is.na(gui_merged$cq3n15), 1, 0)
+gui_merged$missingness_smfq <- ifelse(is.na(gui_merged$w2depression_c), 1, 0)
+gui_merged$missingness_onlineweek <- ifelse(is.na(gui_merged$cq3sn1a), 1, 0)
+gui_merged$missingness_onlineweekend <- ifelse(is.na(gui_merged$cq3sn1b), 1, 0)
+
+#Predicting missingness using multiple predictors ([gender,] BMI, household income)
+
+missingness5 <- glm(missingness_gender~ w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness5)
+exp(cbind(Odds_Ratio = coef(missingness5), confint(missingness5)))
+
+missingness6 <- glm(missingness_sleep~TC2 + w3intchildbmi  + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness6)
+exp(cbind(Odds_Ratio = coef(missingness6), confint(missingness6)))
+
+missingness7 <- glm(missingness_smfq~ TC2 + w2intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness7)
+exp(cbind(Odds_Ratio = coef(missingness7), confint(missingness7)))
+
+missingness8 <- glm(missingness_onlineweek~ TC2 + w3intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness8)
+exp(cbind(Odds_Ratio = coef(missingness8), confint(missingness8)))
+
+missingness9 <- glm(missingness_onlineweekend~ TC2 + w3intchildbmi + w2eincquin, data=gui_merged, family="binomial"(link="logit")) 
+summary(missingness9)
+exp(cbind(Odds_Ratio = coef(missingness9), confint(missingness9)))
+
+#------------------------------------------------------------------------------------------
+
+#Overview of restrictive eating behaviours (ED risk factors) variables
+
+table(gui_final$exercise)
+table(gui_final$dieting)
+table(gui_final$weighing)
+table(gui_final$weightloss)
+
+#recoding weighing and weight loss intention variable
+
+gui_final$weighing_cat <- ifelse(gui_final$weighing <3, 1, 2)
+
+table(gui_final$weighing_cat)
+
+gui_final$weightloss_cat <- ifelse(gui_final$weightloss <2, 1, 2)
+
+table(gui_final$weightloss_cat)
+
+#------------------------------------------------------------------------------------------
+
+#Overview of sleep difficulties variables
+
+gui_final$sleep_difficulty <- gui_final$cq3n15
+
+gui_final$sleep_difficulty_cat <- ifelse(gui_final$sleep_difficulty <3, 1, 2)
+
+table(gui_final$sleep_difficulty_cat)
+
+gui_final$sleep_onset <- gui_final$cq3n16a
+gui_final$WASO <- gui_final$cq3n16b
+gui_final$early_wakeup <- gui_final$cq3n16c
+gui_final$difficult_wakeup <- gui_final$cq3n16d
+gui_final$disruption <- gui_final$cq3n16e
+gui_final$sleepiness <- gui_final$cq3n16f
+
+table(gui_final$sleep_onset)
+gui_final$sleep_onset[is.na(gui_final$sleep_onset)] <- 2
+table(gui_final$WASO)
+gui_final$WASO[is.na(gui_final$WASO)] <- 2
+table(gui_final$early_wakeup)
+gui_final$early_wakeup[is.na(gui_final$early_wakeup)] <- 2
+table(gui_final$difficult_wakeup)
+gui_final$difficult_wakeup[is.na(gui_final$difficult_wakeup)] <- 2
+table(gui_final$disruption)
+gui_final$disruption[is.na(gui_final$disruption)] <- 2
+table(gui_final$sleepiness)
+gui_final$sleepiness[is.na(gui_final$sleepiness)] <- 2
+
+#------------------------------------------------------------------------
+
+#Overview of sleep behaviour variables
+
+gui_final$sleep_duration <- gui_final$cq3n13
+summary(gui_final$sleep_duration)
+table(gui_final$sleep_duration)
+
+gui_final$sleep_duration_week <- ifelse(gui_final$sleep_duration == 1, 1,
+                                 ifelse(gui_final$sleep_duration == 5, 2,
+                                        ifelse(gui_final$sleep_duration == 6, 3,
+                                               ifelse(gui_final$sleep_duration == 7, 4,
+                                                      ifelse(gui_final$sleep_duration == 8, 5,
+                                                             ifelse(gui_final$sleep_duration == 9, 6,
+                                                                    ifelse(gui_final$sleep_duration == 10, 7, NA)))))))
+
+table(gui_final$sleep_duration_week)
+
+#Extreme sleep timings (<8 hours and >10 hours)
+gui_final$short_sleep_duration <- ifelse(gui_final$sleep_duration < 8, 1, 0)
+gui_final$long_sleep_duration <- ifelse(gui_final$sleep_duration == 10, 1, 0)
+gui_final$short_or_long_sleep_duration <- ifelse(gui_final$sleep_duration < 8 | gui_final$sleep_duration >= 10, 1, 0)
+
+table(gui_final$long_sleep_duration)
+
+#---------------------------------------------------------------------------------------------------------------
+
+#Wake-up and bed times week (assigning times to values to calculate time-in-bed)
+
+gui_final$bedtime <- gui_final$cq3n11
+gui_final$waketime <- gui_final$cq3n12
+
+table(gui_final$bedtime)
+table(gui_final$waketime)
+
+gui_final$bedtime_week <- ifelse(gui_final$bedtime == 1, 20.5,
+                             ifelse(gui_final$bedtime == 2, 21.5,
+                                    ifelse(gui_final$bedtime == 3, 22.5,
+                                           ifelse(gui_final$bedtime == 4, 23.5,
+                                                  ifelse(gui_final$bedtime == 5, 24.5, NA)))))
+
+
+gui_final$waketime_week <- ifelse(gui_final$waketime == 1, 5.5,
+                          ifelse(gui_final$waketime == 2, 6.5,
+                                 ifelse(gui_final$waketime == 3, 7.5,
+                                        ifelse(gui_final$waketime == 4, 8.5,
+                                               ifelse(gui_final$waketime == 5, 9.5, NA)))))
+
+table(gui_final$bedtime_week)
+table(gui_final$waketime_week)
+
+gui_final$time_in_bed <- (24-(gui_final$bedtime_week - gui_final$waketime_week))
+
+gui_final$time_in_bed_cat <- case_when(gui_final$time_in_bed <= 8 ~ 1,
+                                         gui_final$time_in_bed > 8 & gui_final$time_in_bed <= 9 ~ 2,
+                                         gui_final$time_in_bed > 9 & gui_final$time_in_bed <= 10 ~ 3,
+                                         gui_final$time_in_bed > 10 ~ 4)
+
+table(gui_final$time_in_bed_cat)
+
+#Coding extreme time spent in bed
+gui_final$time_in_bed_cat_short <- ifelse(gui_final$time_in_bed <8 , 1, 0)
+gui_final$time_in_bed_cat_long <- ifelse(gui_final$time_in_bed > 10, 1, 0)
+gui_final$time_in_bed_cat_short_or_long <- ifelse(gui_final$sleep_duration < 8 | gui_final$sleep_duration > 10, 1, 0)
+
+table(gui_final$time_in_bed_cat_short)
+table(gui_final$time_in_bed_cat_long)
+#------------------------------------------------------------------------
+
+#Overview of online behaviours at age 17/18
+
+table(gui_final$cq3sn1a)#weekdays
+table(gui_final$cq3sn1b)#weekends
+
+#create a variable to compare extreme online behaviour (more than three hours a day) with other online behaviour
+gui_final$online_behaviour_week <- ifelse(gui_final$cq3sn1a == 5, 1, 2)
+gui_final$online_behaviour_weekend <- ifelse(gui_final$cq3sn1b == 5, 1, 2)
+
+table(gui_final$online_behaviour_week) 
+table(gui_final$online_behaviour_weekend) 
+
+#------------------------------------------------------------------------
+install.packages("lessR") 
+library(lessR) 
+library(tidyverse)
+install.packages("psych")
+library(psych)
+library(dplyr)
+install.packages("moments")
+library(moments)
+#------------------------------------------------------------------------
+
+#Overview of depressive symptoms 
+
+#---------------------------------------------------------------------------------------------
+
+#Depression in the full sample (not the analytic sample)
+
+#Calculating number of participants (boys and girls) available for depression variable (SMFQ)
+count_non_missing <- gui_1_and_2 %>%
+  filter(!is.na(w2depression_c)) %>%  # Filter out missing values in the other variable
+  group_by(TC2) %>%
+  summarise(count = n())
+
+print(count_non_missing)
+
+#calculating depression means for boys and girls
+
+mean_per_gender <- aggregate(w2depression_c  ~ TC2, data = gui_1_and_2, mean)
+print(mean_per_gender)
+
+with(gui_1_and_2, aggregate(w2depression_c ~ TC2, FUN = sd))
+
+#-----------------------------------------------------------------------------
+
+#Analysis in the final dataset
+
+gui_final$depression <- gui_final$w2depression_c
+
+mean_per_gender <- aggregate(depression ~ TC2, data = gui_final, mean)
+print(mean_per_gender)
+
+summary(gui_final$depression)
+Plot(depression, data=gui_final)
+
+skewness(gui_final$depression, na.rm=TRUE)
+kurtosis(gui_final$depression, na.rm=TRUE)
+
+# Plot depression by gender and colour by group
+
+library("ggpubr")
+
+ggboxplot(gui_final, x = "TC2", y = "depression", 
+          color = "TC2", palette = c("darkgreen", "darkblue"),
+          ylab = "depression", xlab = "gender")
+
+dep_sex <- wilcox.test(depression ~ TC2, data = gui_final,
+                       exact = FALSE)
+dep_sex #n.s. differences between girls and boys on depression
+
+#------------------------------------------------------------------------
+
+#Preparing BMI values for analysis
+
+gui_final$height_13 <- gui_final$intChildcms
+gui_final_weight_13 <- gui_final$intChildkgms
+
+gui_final$BMI_IOTF <- gui_final$w2intchildbmi_rec
+table(gui_final$BMI_IOTF)
+
+gui_final$BMI_cat_17 <- gui_final$w3intchildbmi_CAT
+table(gui_final$BMI_cat_17)
+gui_final$BMI_17 <- gui_final$w3intchildbmi 
+summary(gui_final$BMI_17)
+
+#Checking if there are any missing variables for BMI recorded at age 13
+missing_BMI <- is.na(gui_final$BMI_IOTF)
+print(missing_BMI)
+any_missing_BMI <- any(missing_BMI)
+print(any_missing_BMI)
+num_missing_BMI <- sum(missing_BMI)
+print(num_missing_BMI) 
+
+#Checking if there are any missing variables for BMI recorded at age 17
+missing_BMI_2 <- is.na(gui_final$BMI_cat_17)
+print(missing_BMI_2)
+any_missing_BMI_2 <- any(missing_BMI_2)
+print(any_missing_BMI_2)
+num_missing_BMI <- sum(missing_BMI_2)
+print(num_missing_BMI)#n=127 missing 
+
+#substituting missing values on age 13 BMI categories with age 17 BMI categories
+
+library(dplyr)
+
+gui_final$BMI_IOTF[is.na(gui_final$BMI_IOTF)] <- gui_final$BMI_cat_17[is.na(gui_final$BMI_IOTF)]
+
+table(gui_final$BMI_IOTF)
+
+#------------------------------------------------------------------------
+#renaming covariates for ease
+
+gui_final$gender <- gui_final$TC2
+gui_final$household_income <- gui_final$w2eincquin
+
+#-------------------------------------------------------------------------
+
+
+
+
+
