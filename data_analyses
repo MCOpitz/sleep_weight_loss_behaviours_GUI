@@ -1,0 +1,3853 @@
+
+#First complete "Preparing the dataset" in order to read in and prepare data for analysis 
+
+#--------------------------------------------------------------------
+
+#CFA for the latent variable "restrictive eating behaviours"
+#testing if the variable “self-weighing” should be included in the latent factor
+#-------------------------------------------------------------------
+
+install.packages("lavaan")
+library(lavaan)
+
+#-------------------------------------------------------------------
+
+#model 1
+
+ED_model <- '
+  restrictive eating =~ exercise + dieting + weighing_cat + weightloss_cat
+'
+
+fit <- cfa(ED_model, data = gui_final, estimator = "WLSMV",
+           se = "robust",
+           std.lv = TRUE)
+
+summary(fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+
+modindices(fit, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#CFI=0.999, TLI=0.998, robust RMSEA=0.02, SRMR=0.01, BUT: factor loadings better for exercise (0.71), dieting (0.74) and weight loss intention (0.69), than for weighing (0.16)
+
+#----------------------------------------------------------------------------------------
+
+#Testing alternative model with different weighing categorisation
+
+gui_final$weighing_cat2 <- ifelse(gui_final$weighing <4, 1, 2)
+
+#--------------------------------------------------------------------------------------
+
+#model 2
+
+ED_model2 <- '
+  restrictive eating =~ exercise + dieting + weighing_cat2 + weightloss_cat
+'
+
+fit2 <- cfa(ED_model2, data = gui_final, estimator = "WLSMV",
+           se = "robust",
+           std.lv = TRUE)
+
+summary(fit2, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+
+modindices(fit2, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#CFI=1.00, TLI=0.999, robust RMSEA=0.01, SRMR=0.007, BUT: factor loadings still better for exercise (0.71), dieting (0.74) and weight loss intention (0.69), than for weighing (0.26)
+#decision not to include self-weighing in the latent factor going forward
+#----------------------------------------------------------------------------------------------------------
+
+#Chi-square and phi for all dichotomous-dichotomous relationships
+#Cramer's V and chi-sqare for all categorical associations (max. of one variable dichotomous)
+#Point-biserial for associations between continuous and categorical (only "social jetlag" in the current dataset)
+
+#Install relevant packages
+library(psych)
+library(lessR) 
+library(tidyverse)
+install.packages("confintr")
+library(confintr)
+install.packages("statpsych")
+library(statpsych)
+install.packages("rcompanion")
+library(rcompanion)
+
+#------------------------------------------------------------------------------------------------------------
+
+##Weight loss intention and dietary restriction
+
+# create table of frequency
+table1 <- table(gui_final$weightloss_cat,gui_final$dieting)
+table1
+
+#Calculate phi
+phi_value <- phi(table1, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table1) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$dieting)
+
+#weight loss intention + dieting: r=0.51
+#CI: 0.49; 0.53
+#p<0.001
+
+#----------------------------------------------------------------------------------
+
+##Weight loss intention and excessive exercise
+
+# create table of frequency
+table2 <- table(gui_final$weightloss_cat,gui_final$exercise)
+table2
+
+#Calculate phi
+phi_value <- phi(table2, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table2) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$exercise)
+
+#weight loss intention + excessive exercise: r=0.49
+#CI: 0.47; 0.51
+#p<0.001
+
+#----------------------------------------------------------------------------------
+
+##Weight loss intention and self-weighing
+
+# create table of frequency
+table3 <- table(gui_final$weightloss_cat,gui_final$weighing_cat)
+table3
+
+#Calculate phi
+phi_value <- phi(table3, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table3) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$weighing_cat)
+
+#weight loss intention + self-weighing: r=0.13
+#CI: 0.10; 0.16
+#p<0.001
+
+#----------------------------------------------------------------------------------
+
+##Dietary restriction and self-weighing
+
+# create table of frequency
+table4 <- table(gui_final$dieting,gui_final$weighing_cat)
+table4
+
+#Calculate phi
+phi_value <- phi(table4, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table4) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$weighing_cat)
+
+#dietary restriction + self-weighing: r=0.13
+#CI: 0.10; 0.16
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Dietary restriction and excessive exercise
+
+# create table of frequency
+table5 <- table(gui_final$dieting,gui_final$exercise)
+table5
+
+#Calculate phi
+phi_value <- phi(table5, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table5) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$exercise)
+
+#dietary restriction + excessive exercise: r=0.53
+#CI: 0.51; 0.55
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Self-weighing and excessive exercise
+
+# create table of frequency
+table6 <- table(gui_final$weighing_cat,gui_final$exercise)
+table6
+
+#Calculate phi
+phi_value <- phi(table6, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table6) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$exercise)
+
+#Self-weighing + excessive exercise: r=0.09
+#CI: 0.06; 0.11
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Sleep difficulty and excessive exercise
+
+# create table of frequency
+table7 <- table(gui_final$sleep_difficulty_cat,gui_final$exercise)
+table7
+
+#Calculate phi
+phi_value <- phi(table7, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table7) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$sleep_difficulty_cat,gui_final$exercise)
+
+#Sleep difficulty + excessive exercise: r=0.03
+#CI: 0.001; 0.05
+#p<0.05
+
+#-------------------------------------------------------------------------------
+
+##Sleep difficulty and dietary restriction
+
+# create table of frequency
+table8 <- table(gui_final$sleep_difficulty_cat,gui_final$dieting)
+table8
+
+#Calculate phi
+phi_value <- phi(table8, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table8) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$sleep_difficulty_cat,gui_final$dieting)
+
+#Sleep difficulty + dietary restriction: r=0.04
+#CI: 0.02; 0.07
+#p<0.01
+
+#-------------------------------------------------------------------------------
+
+##Sleep difficulty and weight loss intention
+
+# create table of frequency
+table9 <- table(gui_final$sleep_difficulty_cat,gui_final$weightloss_cat)
+table9
+
+#Calculate phi
+phi_value <- phi(table9, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table9) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$sleep_difficulty_cat,gui_final$weightloss_cat)
+
+#Sleep difficulty + weight loss intention: r=0.04
+#CI: 0.02; 0.07
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Sleep difficulty and self-weighing
+
+# create table of frequency
+table10 <- table(gui_final$sleep_difficulty_cat,gui_final$weighing_cat)
+table10
+
+#Calculate phi
+phi_value <- phi(table10, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table10) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$sleep_difficulty_cat,gui_final$weighing_cat)
+
+#Sleep difficulty + self-weighing: r=0.02
+#CI: -0.004; 0.05
+#n.s. (p=0.13)
+
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and self-weighing
+
+# create table of frequency
+table11 <- table(gui_final$online_behaviour_week,gui_final$weighing_cat)
+table11
+
+#Calculate phi
+phi_value <- phi(table11, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table11) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$weighing_cat)
+
+#Online behaviour (week) + self-weighing: r=0.002
+#CI: -0.02; 0.03
+#n.s. (p=0.98)
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and excessive exercise
+
+# create table of frequency
+table12 <- table(gui_final$online_behaviour_week,gui_final$exercise)
+table12
+
+#Calculate phi
+phi_value <- phi(table12, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table12) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$exercise)
+
+#Online behaviour (week) + excessive exercise: r=0.05
+#CI: 0.02; 0.08
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and dietary restriction
+
+# create table of frequency
+table13 <- table(gui_final$online_behaviour_week,gui_final$dieting)
+table13
+
+#Calculate phi
+phi_value <- phi(table13, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table13) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$dieting)
+
+#Online behaviour (week) + dietary restriction: r=0.05
+#CI: 0.03; 0.08
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and weight loss intention
+
+# create table of frequency
+table14 <- table(gui_final$online_behaviour_week,gui_final$weightloss_cat)
+table14
+
+#Calculate phi
+phi_value <- phi(table14, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table14) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$weightloss_cat)
+
+#Online behaviour (week) + weight loss intention: r=0.09
+#CI: 0.06; 0.11
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and online behaviour (weekend)
+
+# create table of frequency
+table15 <- table(gui_final$online_behaviour_week,gui_final$online_behaviour_weekend)
+table15
+
+#Calculate phi
+phi_value <- phi(table15, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table15) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$online_behaviour_weekend)
+
+#Online behaviour (week) + online behaviour (weekend): r=0.49
+#CI: 0.47; 0.51
+#p<0.001
+#-------------------------------------------------------------------------------
+##Online Behaviour (weekend) and weight loss intention
+
+# create table of frequency
+table16 <- table(gui_final$online_behaviour_weekend,gui_final$weightloss_cat)
+table16
+
+#Calculate phi
+phi_value <- phi(table16, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table16) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$weightloss_cat)
+
+#Online behaviour (weekend) + weight loss intention: r=0.04
+#CI: 0.01; 0.06
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (weekend) and dietary restriction
+
+# create table of frequency
+table17 <- table(gui_final$online_behaviour_weekend,gui_final$dieting)
+table17
+
+#Calculate phi
+phi_value <- phi(table17, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table17) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$dieting)
+#Online behaviour (weekend) + dietary restriction: r=0.02
+#CI: -0.006; 0.05
+#n.s. (p=0.13)
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (weekend) and excessive exercise
+
+# create table of frequency
+table18 <- table(gui_final$online_behaviour_weekend,gui_final$exercise)
+table18
+
+#Calculate phi
+phi_value <- phi(table18, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table18) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$exercise)
+
+#Online behaviour (weekend) + excessive exercise: r=0.01
+#CI: -0.02; 0.04
+#n.s. (p=0.49)
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (weekend) and self-weighing
+
+# create table of frequency
+table19 <- table(gui_final$online_behaviour_weekend,gui_final$weighing_cat)
+table19
+
+#Calculate phi
+phi_value <- phi(table19, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table19) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$weighing_cat)
+
+#Online behaviour (weekend) + self-weighing: r=-0.005
+#CI: -0.03; 0.02
+#n.s. (p=0.79)
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (weekend) and sleep difficulties
+
+# create table of frequency
+table20 <- table(gui_final$online_behaviour_weekend,gui_final$sleep_difficulty_cat)
+table20
+
+#Calculate phi
+phi_value <- phi(table20, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table20) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$sleep_difficulty_cat)
+
+#Online behaviour (weekend) + sleep difficulty: r=0.05
+#CI: 0.02; 0.08
+#p<0.001
+
+#-------------------------------------------------------------------------------
+
+##Online Behaviour (week) and sleep difficulties
+
+# create table of frequency
+table21 <- table(gui_final$online_behaviour_week,gui_final$sleep_difficulty_cat)
+table21
+
+#Calculate phi
+phi_value <- phi(table21, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table21) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$sleep_difficulty_cat)
+
+#Online behaviour (week) + sleep difficulty: r=0.07
+#CI: 0.04; 0.09
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and weight loss intention 
+
+cor.test(gui_final$depression, gui_final$weightloss_cat)
+
+#r=-0.17
+#CI: -0.19; -0.14
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and dietary restriction
+
+cor.test(gui_final$depression, gui_final$dieting)
+#r=-0.21
+#CI: -0.23; -0.18
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and excessive exercise
+
+cor.test(gui_final$depression, gui_final$exercise)
+
+#r=-0.15
+#CI: -0.18; -0.13
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and self-weighing
+
+cor.test(gui_final$depression, gui_final$weighing_cat)
+
+#r=-0.10
+#CI: -0.13; -0.08
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and sleep difficulties
+
+cor.test(gui_final$depression, gui_final$sleep_difficulty_cat)
+
+#r=-0.17
+#CI: -0.19; -0.14
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and online behaviour (week)
+
+cor.test(gui_final$depression, gui_final$online_behaviour_week)
+
+#r=-0.08
+#CI: -0.10; -0.05
+#p<0.001
+
+#---------------------------------------------------------------------
+
+#Depressive symptoms and online behaviour (weekend)
+
+cor.test(gui_final$depression, gui_final$online_behaviour_weekend)
+
+#r=-0.03
+#CI: -0.05; -0.001
+#p<0.05
+
+#-----------------------------------------------------------------------
+#After initial correlation analyses
+#Correcting for multiple testing
+pvalues_corr <-c(0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.0455, 0.002, 0.0009, 0.125, 0.98, 0.0002, 0.0002, 0.00, 0.00, 0.008, 0.13, 0.49, 0.79, 0.0003, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.039)
+
+fdrs_corr <-p.adjust(pvalues_corr, method="BH")
+
+print(fdrs_corr)
+
+#after correction, only changes in significance for sleep difficulties + weight loss intention, sleep difficulties + excessive exercise, online behaviour (weekend) + weight loss intention
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and sleep onset difficulty
+
+# create table of frequency
+table22 <- table(gui_final$online_behaviour_week,gui_final$sleep_onset)
+table22
+
+#Calculate phi
+phi_value <- phi(table22, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table22) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$sleep_onset)
+
+#Online behaviour (week) + sleep_onset: r=0.05
+#CI: 0.03; 0.08
+#p=0.00009
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and WASO
+
+# create table of frequency
+table23 <- table(gui_final$online_behaviour_week,gui_final$WASO)
+table23
+
+#Calculate phi
+phi_value <- phi(table23, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table23) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$WASO)
+
+#Online behaviour (week) + WASO: r=0.07
+#CI: 0.05; 0.10
+#p<.001
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and early wakeup
+
+# create table of frequency
+table24 <- table(gui_final$online_behaviour_week,gui_final$early_wakeup)
+table24
+
+#Calculate phi
+phi_value <- phi(table24, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table24) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$early_wakeup)
+
+#Online behaviour (week) + early wakeup: r=0.01
+#CI: -0.01; 0.04
+#p=0.38
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and difficulty waking up
+
+# create table of frequency
+table25 <- table(gui_final$online_behaviour_week,gui_final$difficult_wakeup)
+table25
+
+#Calculate phi
+phi_value <- phi(table25, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table25) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$difficult_wakeup)
+
+#Online behaviour (week) + difficulty waking up: r=0.08
+#CI: 0.05; 0.11
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and disruption
+
+# create table of frequency
+table26 <- table(gui_final$online_behaviour_week,gui_final$disruption)
+table26
+
+#Calculate phi
+phi_value <- phi(table26, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table26) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$disruption)
+
+#Online behaviour (week) + disruption: r=0.03
+#CI: -0.001; 0.05
+#p=0.08
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (week) and falling asleep at inappropriate times
+
+# create table of frequency
+table27 <- table(gui_final$online_behaviour_week,gui_final$sleepiness)
+table27
+
+#Calculate phi
+phi_value <- phi(table27, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table27) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_week,gui_final$sleepiness)
+
+#Online behaviour (week) + falling asleep at inappropriate times: r=0.08
+#CI: 0.05; 0.10
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and falling asleep at inappropriate times
+
+# create table of frequency
+table28 <- table(gui_final$online_behaviour_weekend,gui_final$sleepiness)
+table28
+
+#Calculate phi
+phi_value <- phi(table28, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table28) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$sleepiness)
+
+#Online behaviour (weekend) + falling asleep at inappropriate times: r=0.05
+#CI: 0.02; 0.08
+#p=0.0003
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and sleep disruption
+
+# create table of frequency
+table29 <- table(gui_final$online_behaviour_weekend,gui_final$disruption)
+table29
+
+#Calculate phi
+phi_value <- phi(table29, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table29) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$disruption)
+
+#Online behaviour (weekend) + disruptions: r=0.02
+#CI: -0.01; 0.04
+#p=0.28
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and difficulty waking
+
+# create table of frequency
+table30 <- table(gui_final$online_behaviour_weekend,gui_final$difficult_wakeup)
+table30
+
+#Calculate phi
+phi_value <- phi(table30, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table30) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$difficult_wakeup)
+
+#Online behaviour (weekend) + difficulty waking: r=0.06
+#CI: 0.03; 0.09
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and early waking
+
+# create table of frequency
+table31 <- table(gui_final$online_behaviour_weekend,gui_final$early_wakeup)
+table31
+
+#Calculate phi
+phi_value <- phi(table31, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table31) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$early_wakeup)
+
+#Online behaviour (weekend) + early_wakeup: r=0.006
+#CI: -0.02; 0.03
+#p=0.71
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and WASO
+
+# create table of frequency
+table32 <- table(gui_final$online_behaviour_weekend,gui_final$WASO)
+table32
+
+#Calculate phi
+phi_value <- phi(table32, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table32) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$WASO)
+
+#Online behaviour (weekend) + WASO: r=0.05
+#CI: 0.03; 0.08
+#p=0.0002
+
+#-----------------------------------------------------------------------
+
+##Online Behaviour (weekend) and sleep onset
+
+# create table of frequency
+table33 <- table(gui_final$online_behaviour_weekend,gui_final$sleep_onset)
+table33
+
+#Calculate phi
+phi_value <- phi(table33, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table33) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$online_behaviour_weekend,gui_final$sleep_onset)
+
+#Online behaviour (weekend) + sleep_onset: r=0.05
+#CI: 0.03; 0.08
+#p=0.0001
+
+#-----------------------------------------------------------------------
+
+##Weight loss intention and sleep onset
+
+# create table of frequency
+table34 <- table(gui_final$weightloss_cat,gui_final$sleep_onset)
+table34
+
+#Calculate phi
+phi_value <- phi(table34, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table34) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$sleep_onset)
+
+#weightloss_cat + sleep_onset: r=0.04
+#CI: 0.01; 0.06
+#p=0.008
+
+#-----------------------------------------------------------------------
+##Weight loss intention and WASO
+
+# create table of frequency
+table35 <- table(gui_final$weightloss_cat,gui_final$WASO)
+table35
+
+#Calculate phi
+phi_value <- phi(table35, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table35) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$WASO)
+
+#weightloss_cat + WASO: r=0.04
+#CI: 0.01; 0.06
+#p=0.003
+
+#-----------------------------------------------------------------------
+
+##Weight loss intention and early wakening
+
+# create table of frequency
+table36 <- table(gui_final$weightloss_cat,gui_final$early_wakeup)
+table36
+
+#Calculate phi
+phi_value <- phi(table36, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table36) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$early_wakeup)
+
+#weightloss_cat + early_wakeup: r=0.007
+#CI: -0.02; 0.03
+#p=0.67
+
+#-----------------------------------------------------------------------
+
+##Weight loss intention and difficulty wakening
+
+# create table of frequency
+table37 <- table(gui_final$weightloss_cat,gui_final$difficult_wakeup)
+table37
+
+#Calculate phi
+phi_value <- phi(table37, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table37) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$difficult_wakeup)
+
+#weightloss_cat + difficult_wakeup: r=0.05
+#CI: 0.02; 0.07
+#p=0.0005
+
+#-----------------------------------------------------------------------
+
+##Weight loss intention and disruption
+
+# create table of frequency
+table38 <- table(gui_final$weightloss_cat,gui_final$disruption)
+table38
+
+#Calculate phi
+phi_value <- phi(table38, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table38) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$disruption)
+
+#weightloss_cat + disruption: r=0.03
+#CI: -0.001; 0.05
+#p=0.08
+
+
+#-----------------------------------------------------------------------
+
+##Weight loss intention and falling asleep at inappropriate times
+
+# create table of frequency
+table39 <- table(gui_final$weightloss_cat,gui_final$sleepiness)
+table39
+
+#Calculate phi
+phi_value <- phi(table39, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table39) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weightloss_cat,gui_final$sleepiness)
+
+#weightloss_cat + falling asleep at inappropriate times: r=0.05
+#CI: 0.03; 0.09
+#p=0.0001
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and falling asleep at inappropriate times
+
+# create table of frequency
+table40 <- table(gui_final$dieting,gui_final$sleepiness)
+table40
+
+#Calculate phi
+phi_value <- phi(table40, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table40) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$sleepiness)
+
+#dietary restriction + falling asleep at inappropriate times: r=0.05
+#CI: 0.02; 0.08
+#p=0.0002
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and disruption
+
+# create table of frequency
+table41 <- table(gui_final$dieting,gui_final$disruption)
+table41
+
+#Calculate phi
+phi_value <- phi(table41, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table41) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$disruption)
+
+#dietary restriction + disruptions: r=0.02
+#CI: -0.009; 0.04
+#p=0.25
+
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and difficulty waking
+
+# create table of frequency
+table42 <- table(gui_final$dieting,gui_final$difficult_wakeup)
+table42
+
+#Calculate phi
+phi_value <- phi(table42, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table42) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$difficult_wakeup)
+
+#dietary restriction + difficult_wakeup: r=0.03
+#CI: 0.001; 0.05
+#p=0.045
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and early waking
+
+# create table of frequency
+table43 <- table(gui_final$dieting,gui_final$early_wakeup)
+table43
+
+#Calculate phi
+phi_value <- phi(table43, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table43) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$early_wakeup)
+
+#dietary restriction + early_wakeup: r=0.02
+#CI: -0.01; 0.04
+#p=0.24
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and WASO
+
+# create table of frequency
+table44 <- table(gui_final$dieting,gui_final$WASO)
+table44
+
+#Calculate phi
+phi_value <- phi(table44, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table44) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$WASO)
+
+#dietary restriction + WASO: r=0.04
+#CI: 0.01; 0.07
+#p=0.002
+
+#-----------------------------------------------------------------------
+
+##Dietary restriction and sleep onset 
+
+# create table of frequency
+table45 <- table(gui_final$dieting,gui_final$sleep_onset)
+table45
+
+#Calculate phi
+phi_value <- phi(table45, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table45) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$dieting,gui_final$sleep_onset)
+
+#dietary restriction + sleep_onset: r=0.03
+#CI: 0.007; 0.06
+#p=0.02
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and sleep onset 
+
+# create table of frequency
+table46 <- table(gui_final$exercise,gui_final$sleep_onset)
+table46
+
+#Calculate phi
+phi_value <- phi(table46, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table46) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$sleep_onset)
+
+#Excessive exercise + sleep_onset: r=0.02
+#CI: -0.007; 0.05
+#p=0.16
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and WASO
+
+# create table of frequency
+table47 <- table(gui_final$exercise,gui_final$WASO)
+table47
+
+#Calculate phi
+phi_value <- phi(table47, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table47) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$WASO)
+
+#Excessive exercise + WASO: r=0.02
+#CI: -0.01; 0.04
+#p=0.28
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and early wakening
+
+# create table of frequency
+table48 <- table(gui_final$exercise,gui_final$early_wakeup)
+table48
+
+#Calculate phi
+phi_value <- phi(table48, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table48) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$early_wakeup)
+
+#Excessive exercise + early_wakeup: r=0.004
+#CI: -0.02; 0.03
+#p=0.80
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and difficulty wakening
+
+# create table of frequency
+table49 <- table(gui_final$exercise,gui_final$difficult_wakeup)
+table49
+
+#Calculate phi
+phi_value <- phi(table49, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table49) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$difficult_wakeup)
+
+#Excessive exercise + difficult_wakeup: r=0.03
+#CI: -0.001; 0.05
+#p=0.07
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and disruption
+
+# create table of frequency
+table50 <- table(gui_final$exercise,gui_final$disruption)
+table50
+
+#Calculate phi
+phi_value <- phi(table50, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table50) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$disruption)
+
+#Excessive exercise + disruption: r=0.01
+#CI: -0.02; 0.04
+#p=0.54
+
+#-----------------------------------------------------------------------
+
+##Excessive exercise and falling asleep at inappropriate times
+
+# create table of frequency
+table51 <- table(gui_final$exercise,gui_final$sleepiness)
+table51
+
+#Calculate phi
+phi_value <- phi(table51, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table51) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$exercise,gui_final$sleepiness)
+
+#Excessive exercise + falling asleep at inappropriate times: r=0.05
+#CI: 0.03; 0.08
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and falling asleep at inappropriate times
+
+# create table of frequency
+table52 <- table(gui_final$weighing_cat,gui_final$sleepiness)
+table52
+
+#Calculate phi
+phi_value <- phi(table52, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table52) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$sleepiness)
+
+#Self-weighing + falling asleep at inappropriate times: r=0.01
+#CI: -0.01; 0.04
+#p=0.37
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and disruption
+
+# create table of frequency
+table53 <- table(gui_final$weighing_cat,gui_final$disruption)
+table53
+
+#Calculate phi
+phi_value <- phi(table53, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table53) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$disruption)
+
+#Self-weighing + disruption: r=0.008
+#CI: -0.02; 0.03
+#p=0.75
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and difficulty waking
+
+# create table of frequency
+table54 <- table(gui_final$weighing_cat,gui_final$difficult_wakeup)
+table54
+
+#Calculate phi
+phi_value <- phi(table54, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table54) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$difficult_wakeup)
+
+#Self-weighing + difficult_wakeup: r=-0.002
+#CI: -0.03; 0.02
+#p=0.96
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and early waking
+
+# create table of frequency
+table55 <- table(gui_final$weighing_cat,gui_final$early_wakeup)
+table55
+
+#Calculate phi
+phi_value <- phi(table55, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table55) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$early_wakeup)
+
+#Self-weighing + early_wakeup: r=-0.03
+#CI: 0.001; 0.05
+#p=0.07
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and WASO
+
+# create table of frequency
+table56 <- table(gui_final$weighing_cat,gui_final$WASO)
+table56
+
+#Calculate phi
+phi_value <- phi(table56, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table56) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$WASO)
+
+#Self-weighing + WASO: r=-0.03
+#CI: 0.001; 0.05
+#p=0.06
+
+#-----------------------------------------------------------------------
+
+##Self-weighing and sleep onset
+
+# create table of frequency
+table57 <- table(gui_final$weighing_cat,gui_final$sleep_onset)
+table57
+
+#Calculate phi
+phi_value <- phi(table57, digits = 2)
+phi_value
+
+#Fisher's Z Transformation for phi
+z <- 0.5 * log((1 + phi_value) / (1 - phi_value))
+
+n = sum(table57) # Total sample size
+se_z = 1 / sqrt(n - 3)
+
+#Confidence interval on the Z scale
+z_conf_interval = z + qnorm(c(0.025, 0.975)) * se_z
+
+#Transform back to phi scale
+phi_conf_interval = (exp(2 * z_conf_interval) - 1) / (exp(2 * z_conf_interval) + 1)
+
+# Print the confidence interval
+phi_conf_interval
+
+#Calculate Chi-square
+chisq.test(gui_final$weighing_cat,gui_final$sleep_onset)
+
+#Self-weighing + sleep_onset: r=-0.01
+#CI: -0.01; 0.04
+#p=0.34
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and sleep onset
+
+cor.test(gui_final$depression, gui_final$sleep_onset)
+
+#r=-0.13
+#CI: -0.15; -0.10
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and WASO
+
+cor.test(gui_final$depression, gui_final$WASO)
+
+#r=-0.15
+#CI: -0.17; -0.12
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and early_wakeup
+
+cor.test(gui_final$depression, gui_final$early_wakeup)
+
+#r=-0.06
+#CI: -0.09; -0.04
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and difficulty waking up
+
+cor.test(gui_final$depression, gui_final$difficult_wakeup)
+
+#r=-0.11
+#CI: -0.14; -0.09
+#p<0.001
+
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and sleep disruption
+
+cor.test(gui_final$depression, gui_final$disruption)
+
+#r=-0.07
+#CI: -0.10; -0.05
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+#Depressive symptoms and falling asleep at inappropriate times
+
+cor.test(gui_final$depression, gui_final$sleepiness)
+
+#r=-0.12
+#CI: -0.15; -0.10
+#p<0.001
+
+#-----------------------------------------------------------------------
+
+#Including all correlations 
+#Correcting for multiple testing
+
+pvalues_corr_b <-c(0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.0455, 0.002, 0.0009, 0.125, 0.98, 0.0002, 0.0002, 0.00, 0.00, 0.008, 0.13, 0.49, 0.79, 0.0003, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.039, 0.00009, 0.00, 0.38, 0.00, 0.08, 0.00, 0.0003, 0.28, 0.00, 0.71, 0.0002, 0.0001, 0.008, 0.003, 0.67, 0.0005, 0.08, 0.0001, 0.0002, 0.25, 0.045, 0.24, 0.002, 0.02, 0.16, 0.28, 0.80, 0.07, 0.54, 0.00, 0.37, 0.75, 0.96, 0.07, 0.06, 0.34, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+
+fdrs_corr_b <-p.adjust(pvalues_corr_b, method="BH")
+
+print(fdrs_corr_b)
+
+#-----------------------------------------------------------------------
+
+library(lavaan)
+library(foreign)
+library(tidyr)
+library(dplyr)
+library(data.table)
+library(rmarkdown)
+library(knitr)
+install.packages("mice")
+library(mice)
+install.packages("semTools")
+library(semTools)
+install.packages("sem")
+library(sem)
+library(mitools)
+
+#--------------------------------------------------------------------------
+
+#re-coding variables for subsequent analysis
+
+table(gui_final$BMI_IOTF)
+gui_final$BMI_IOTF <- factor(gui_final$BMI_IOTF, levels = c("Non-overweight", "Overweight", "Obese"), ordered = TRUE)
+gui_final$BMI_IOTF_numeric <- as.numeric(gui_final$BMI_IOTF)
+
+table(gui_final$household_income)
+gui_final$household_income <- factor(gui_final$household_income, levels = c("Lowest", "2nd", "3rd", "4th", "Highest"), ordered = TRUE)
+gui_final$household_income_numeric <- as.numeric(gui_final$household_income)
+
+table(gui_final$gender)
+gui_final$gender <- factor(gui_final$gender, levels = c("Male", "Female"), ordered = TRUE)
+
+gui_final$gender_numeric <- as.numeric(gui_final$gender)
+
+#-----------------------------------------------------------------------------
+
+model_long_1 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+sleep_difficulty_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_1_fit <- sem(model_long_1,
+                     data = gui_final,
+                     estimator = "WLSMV",
+                     se = "robust",
+                     ordered = c("sleep_difficulty_cat","dieting",
+                                         "exercise","weightloss_cat"),
+                     std.lv = TRUE)
+
+summary(model_long_1_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_1_fit, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#--------------------------------------------------------------------------
+
+
+model_long_2 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+sleep_onset ~ Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_2_fit <- sem(model_long_2,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_onset","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_2_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_2_fit, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#--------------------------------------------------------------------------
+
+
+model_long_3 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+WASO ~ Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_3_fit <- sem(model_long_3,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("WASO","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_3_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_3_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------
+
+
+model_long_4 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+early_wakeup ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_4_fit <- sem(model_long_4,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("early_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_4_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_4_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------
+
+
+model_long_5 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+difficult_wakeup ~ Restrictive_eating + gender + BMI_IOTF  + household_income  
+
+Restrictive_eating ~ gender  + BMI_IOTF  + household_income
+
+
+'
+
+model_long_5_fit <- sem(model_long_5,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("difficult_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_5_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_5_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------
+
+model_long_6 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+disruption ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_6_fit <- sem(model_long_6,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("disruption","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_6_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_6_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------
+
+
+model_long_7 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+sleepiness ~ Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_7_fit <- sem(model_long_7,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleepiness","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_7_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_7_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#--------------------------------------------------------------------------
+
+
+model_long_8 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+time_in_bed_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_8_fit <- sem(model_long_8,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("time_in_bed_cat","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(model_long_8_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_8_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#--------------------------------------------------------------------------
+
+#re-coding bmi, gender, and household income for this last model (which is not dichotomous, but rather can be specified as continuous)
+gui_final$BMI_IOTF_2 <- ifelse(gui_final$BMI_IOTF == "Non-overweight", 1,
+                                       ifelse(gui_final$BMI_IOTF == "Overweight", 2,
+                                              ifelse(gui_final$BMI_IOTF == "Obese", 3, NA)))
+
+table(gui_final$BMI_IOTF_2)
+
+
+gui_final$gender_2 <- ifelse(gui_final$gender == "Male", 1,
+                               ifelse(gui_final$gender == "Female", 2, NA))
+
+
+table(gui_final$gender)
+
+
+gui_final$household_income_2 <- ifelse(gui_final$household_income == "Lowest", 1,
+                               ifelse(gui_final$household_income == "2nd", 2,
+                                      ifelse(gui_final$household_income == "3rd", 3, 
+                                             ifelse(gui_final$household_income == "4th", 4,
+                                                    ifelse(gui_final$household_income == "Highest", 5, NA)))))
+
+
+#-----------------------------------------------------------------------------------
+
+model_long_9 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+sleep_duration_week ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+model_long_9_fit <- sem(model_long_9,
+                        data = gui_final,
+                        estimator = "MLR",
+                        se = "robust",
+                        std.lv = TRUE)
+
+summary(model_long_9_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_9_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#-----------------------------------------------------------------------------------
+
+model_long_9_a <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+sleep_duration ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_9_fit <- sem(model_long_9_a,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        ordered = c("sleep_duration","dieting",
+                                    "exercise","weightloss_cat"),
+                        se = "robust",
+                        std.lv = TRUE)
+
+summary(model_long_9_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_9_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#-------------------------------------------------------------------------------
+
+#Correcting for multiple testing
+
+#restrictive eating
+pvalues_corr2 <-c(0.07, 0.11, 0.55, 0.91, 0.07, 0.09, 0.00, 0.11, 0.001)
+
+fdrs_corr2 <-p.adjust(pvalues_corr2, method="BH")
+
+print(fdrs_corr2)
+
+#gender
+pvalues_corr3 <-c(0.00, 0.00, 0.00, 0.04, 0.00, 0.39, 0.03, 0.00, 0.08)
+
+fdrs_corr3 <-p.adjust(pvalues_corr3, method="BH")
+
+print(fdrs_corr3)
+
+#BMI
+pvalues_corr4 <-c(0.61, 0.94, 0.01, 0.64, 0.90, 0.26, 0.42, 0.86, 0.08)
+
+fdrs_corr4 <-p.adjust(pvalues_corr4, method="BH")
+
+print(fdrs_corr4)
+
+#household income
+pvalues_corr5 <-c(0.28, 0.89, 0.18, 0.23, 0.82, 0.10, 0.08, 0.00, 0.61)
+
+fdrs_corr5 <-p.adjust(pvalues_corr5, method="BH")
+
+print(fdrs_corr5)
+
+#------------------------------------------------------------------------------
+
+#Mediation analysis (depression) for the association between restrictive eating and falling asleep at inappropriate times
+
+mediation_model <- '
+  # Measurement model
+  
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ Restrictive_eating
+
+  
+  # Structural paths
+
+#Direct effects  
+sleepiness ~  B*depression + C*Restrictive_eating + gender + BMI_IOTF + household_income
+
+depression ~ A*Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+  
+#Indirect and total effect
+  
+indirect := A*B
+Total := C + A*B
+
+'
+
+mediation_fit <- sem(mediation_model,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleepiness","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(mediation_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(mediation_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#------------------------------------------------------------------------------
+
+#Mediation analysis (depression) for the association between restrictive eating and sleep duration
+
+mediation_model3 <- '
+  # Measurement model
+  
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ Restrictive_eating
+
+  
+  # Structural paths
+
+#Direct effects  
+sleep_duration ~  B*depression + C*Restrictive_eating + gender + BMI_IOTF + household_income
+
+depression ~ A*Restrictive_eating + gender + BMI_IOTF + household_income
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+  
+#Indirect and total effect
+  
+indirect := A*B
+Total := C + A*B
+
+'
+
+mediation_fit3 <- sem(mediation_model3,
+                     data = gui_final,
+                     estimator = "WLSMV",
+                     se = "robust",
+                     ordered = c("sleep_duration", "dieting",
+                                 "exercise","weightloss_cat"),
+                     std.lv = TRUE)
+
+summary(mediation_fit3, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(mediation_fit3, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#------------------------------------------------------------------------------
+
+# Ensure binary (0/1) values
+gui_final$short_sleep_duration <- ifelse(gui_final$short_sleep_duration == 1, 1, 0)
+
+# Convert to a factor with explicit levels
+gui_final$short_sleep_duration <- factor(gui_final$short_sleep_duration, levels = c(0, 1), ordered = TRUE)
+
+#Check for variables that are haven-labelled
+sapply(gui_final, function(x) class(x))
+
+# Convert all haven_labelled variables to factors or numeric
+gui_final[] <- lapply(gui_final, function(x) {
+  if ("haven_labelled" %in% class(x)) {
+    # Convert to numeric and then factor, preserving binary nature if needed
+    x <- as.numeric(as.character(x))
+    if (length(unique(x[!is.na(x)])) == 2) {
+      x <- factor(x, levels = sort(unique(x)), ordered = TRUE)
+    } else {
+      x <- factor(x)
+    }
+  }
+  return(x)
+})
+
+# Check structure again to ensure the conversion worked
+str(gui_final)
+
+#--------------------------------------------
+
+model_long_posthoc1 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+short_sleep_duration ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_posthoc1_fit <- sem(model_long_posthoc1,
+                        data = gui_final,
+                        estimator = "WLSMV",
+                        ordered = c("short_sleep_duration", "BMI_IOTF", "household_income"), 
+                        link = "logit",
+                        se = "robust",
+                        std.lv = TRUE)
+
+summary(model_long_posthoc1_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_posthoc1_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------------
+
+# Extract parameter estimates from the fitted model
+estimates <- parameterEstimates(model_long_posthoc1_fit, standardized = TRUE)
+
+# View the estimates
+print(estimates)
+
+# Add a new column with the transformed OR values
+estimates$OR <- exp(estimates$est)
+
+# Add 95% Confidence Intervals (CIs) for the OR
+estimates$OR_lower <- exp(estimates$est - 1.96 * estimates$se)
+estimates$OR_upper <- exp(estimates$est + 1.96 * estimates$se)
+
+# Print the transformed estimates
+print(estimates[, c("lhs", "op", "rhs", "est", "se", "OR", "OR_lower", "OR_upper")])
+
+#-------------------------------------------------------------------------------------
+
+model_long_posthoc2 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+long_sleep_duration ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_posthoc2_fit <- sem(model_long_posthoc2,
+                               data = gui_final,
+                               estimator = "WLSMV",
+                               ordered = c("long_sleep_duration", "BMI_IOTF", "household_income"), 
+                               link = "logit",
+                               se = "robust",
+                               std.lv = TRUE)
+
+summary(model_long_posthoc2_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_posthoc2_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#--------------------------------------------------------------------------------
+
+# Extract parameter estimates from the fitted model
+estimates <- parameterEstimates(model_long_posthoc2_fit, standardized = TRUE)
+
+# View the estimates
+print(estimates)
+
+# Add a new column with the transformed OR values
+estimates$OR <- exp(estimates$est)
+
+# Add 95% Confidence Intervals (CIs) for the OR
+estimates$OR_lower <- exp(estimates$est - 1.96 * estimates$se)
+estimates$OR_upper <- exp(estimates$est + 1.96 * estimates$se)
+
+# Print the transformed estimates
+print(estimates[, c("lhs", "op", "rhs", "est", "se", "OR", "OR_lower", "OR_upper")])
+
+#--------------------------------------------------------------------------------
+
+model_long_posthoc3 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+short_or_long_sleep_duration ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_posthoc3_fit <- sem(model_long_posthoc3,
+                               data = gui_final,
+                               estimator = "WLSMV",
+                               ordered = c("short_or_long_sleep_duration", "BMI_IOTF", "household_income"), 
+                               link = "logit",
+                               se = "robust",
+                               std.lv = TRUE)
+
+summary(model_long_posthoc3_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_posthoc3_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------------
+
+# Extract parameter estimates from the fitted model
+estimates <- parameterEstimates(model_long_posthoc3_fit, standardized = TRUE)
+
+# View the estimates
+print(estimates)
+
+# Add a new column with the transformed OR values
+estimates$OR <- exp(estimates$est)
+
+# Add 95% Confidence Intervals (CIs) for the OR
+estimates$OR_lower <- exp(estimates$est - 1.96 * estimates$se)
+estimates$OR_upper <- exp(estimates$est + 1.96 * estimates$se)
+
+# Print the transformed estimates
+print(estimates[, c("lhs", "op", "rhs", "est", "se", "OR", "OR_lower", "OR_upper")])
+
+
+#--------------------------------------------------------------------------------
+
+model_long_posthoc4 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+time_in_bed_cat_short ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_posthoc4_fit <- sem(model_long_posthoc4,
+                               data = gui_final,
+                               estimator = "WLSMV",
+                               ordered = c("time_in_bed_cat_short", "BMI_IOTF", "household_income"), 
+                               link = "logit",
+                               se = "robust",
+                               std.lv = TRUE)
+
+summary(model_long_posthoc4_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_posthoc4_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+#--------------------------------------------------------------------------------
+
+# Extract parameter estimates from the fitted model
+estimates <- parameterEstimates(model_long_posthoc4_fit, standardized = TRUE)
+
+# View the estimates
+print(estimates)
+
+# Add a new column with the transformed OR values
+estimates$OR <- exp(estimates$est)
+
+# Add 95% Confidence Intervals (CIs) for the OR
+estimates$OR_lower <- exp(estimates$est - 1.96 * estimates$se)
+estimates$OR_upper <- exp(estimates$est + 1.96 * estimates$se)
+
+# Print the transformed estimates
+print(estimates[, c("lhs", "op", "rhs", "est", "se", "OR", "OR_lower", "OR_upper")])
+
+
+#--------------------------------------------------------------------------------
+
+
+model_long_posthoc5 <-
+  
+  '
+
+Restrictive_eating =~ NA*weightloss_cat + dieting + exercise
+
+Restrictive_eating ~~ 1*Restrictive_eating
+
+
+time_in_bed_cat_long ~ Restrictive_eating + gender + BMI_IOTF + household_income 
+
+Restrictive_eating ~ gender + BMI_IOTF + household_income
+
+
+'
+
+model_long_posthoc5_fit <- sem(model_long_posthoc5,
+                               data = gui_final,
+                               estimator = "WLSMV",
+                               ordered = c("time_in_bed_cat_long", "BMI_IOTF", "household_income"), 
+                               link = "logit",
+                               se = "robust",
+                               std.lv = TRUE)
+
+
+summary(model_long_posthoc5_fit, fit.measures = TRUE,
+        standardized = TRUE,
+        ci = TRUE,
+        rsquare = TRUE)
+modindices(model_long_posthoc5_fit, sort=TRUE, maximum.number=5, alpha=0.05)
+
+
+#--------------------------------------------------------------------------------
+
+# Extract parameter estimates from the fitted model
+estimates <- parameterEstimates(model_long_posthoc5_fit, standardized = TRUE)
+
+# View the estimates
+print(estimates)
+
+# Add a new column with the transformed OR values
+estimates$OR <- exp(estimates$est)
+
+# Add 95% Confidence Intervals (CIs) for the OR
+estimates$OR_lower <- exp(estimates$est - 1.96 * estimates$se)
+estimates$OR_upper <- exp(estimates$est + 1.96 * estimates$se)
+
+# Print the transformed estimates
+print(estimates[, c("lhs", "op", "rhs", "est", "se", "OR", "OR_lower", "OR_upper")])
+
+#--------------------------------------------------------------------------------
+
+#P-Corrections
+
+#Correcting for multiple testing
+
+#restrictive eating
+pvalues <-c(0.002, 0.39, 0.02, 0.52)
+
+fdrs <-p.adjust(pvalues, method="BH")
+
+print(fdrs)
+
+#gender
+pvalues2 <-c(0.007, 0.30, 0.00, 0.048)
+
+fdrs2 <-p.adjust(pvalues2, method="BH")
+
+print(fdrs2)
+
+#BMI
+pvalues3 <-c(0.65, 0.32, 0.74, 0.28)
+
+fdrs3 <-p.adjust(pvalues3, method="BH")
+
+print(fdrs3)
+
+#household income
+pvalues4 <-c(0.60, 0.008, 0.48, 0.00)
+
+fdrs4 <-p.adjust(pvalues4, method="BH")
+
+print(fdrs4)
+
+#---------------------------------------------------------------------------------
+
+#Moderation Model
+library(lavaan)
+library(semTools)
+
+#Multi-group SEM
+#---------------------------------------------------------------------------------
+
+#--------------Weekly Online Behaviour--------------------------------------------
+
+gui_final$online_behaviour_week_fac <- as.factor(gui_final$online_behaviour_week)
+
+#---------------------------------------------------------------------------------
+
+#Sleep Difficulty (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_1 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleep_difficulty_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_1 <- sem(moderation_model_1,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_difficulty_cat","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_1, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_1, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained <- sem(moderation_model_1,
+                                  data = gui_final,
+                                  group = "online_behaviour_week_fac",
+                                  estimator = "WLSMV",
+                                  se = "robust",
+                                  ordered = c("sleep_difficulty_cat","dieting",
+                                              "exercise","weightloss_cat"),
+                                  std.lv = TRUE,
+                                  group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained, moderation_fit_1) #p = 0.33, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------
+
+#Sleep Onset Difficulty (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_2 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleep_onset ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_2 <- sem(moderation_model_2,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_onset","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_2, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_2, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_2 <- sem(moderation_model_2,
+                                  data = gui_final,
+                                  group = "online_behaviour_week_fac",
+                                  estimator = "WLSMV",
+                                  se = "robust",
+                                  ordered = c("sleep_onset","dieting",
+                                              "exercise","weightloss_cat"),
+                                  std.lv = TRUE,
+                                  group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_2, moderation_fit_2) #p = 0.46, so no evidence of significant moderation by online_behaviour_week_fac
+
+
+#--------------------------------------------------------------------------------
+
+#WASO (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_3 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  WASO ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_3 <- sem(moderation_model_3,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("WASO","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_3, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_3, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_3 <- sem(moderation_model_3,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("WASO","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_3, moderation_fit_3) #p = 0.11, so no evidence of significant moderation by online_behaviour_week_fac
+
+#--------------------------------------------------------------------------------
+
+#Early Wake Up (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_4 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  early_wakeup ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_4 <- sem(moderation_model_4,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("early_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_4, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_4, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_4 <- sem(moderation_model_4,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("early_wakeup","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_4, moderation_fit_4) #p = 0.33, so no evidence of significant moderation by online_behaviour_week_fac
+
+
+#---------------------------------------------------------------------------------------
+
+#Difficulty waking Up (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_5 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  difficult_wakeup ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_5 <- sem(moderation_model_5,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("difficult_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_5, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_5, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_5 <- sem(moderation_model_5,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("difficult_wakeup","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_5, moderation_fit_5) #p = 0.31, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------------
+
+#Sleep Disruption (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_6 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  disruption ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_6 <- sem(moderation_model_6,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("disruption","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_6, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_6, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_6 <- sem(moderation_model_6,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("disruption","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_6, moderation_fit_6) #p = 0.50, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------------
+
+#Sleepiness (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_7 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleepiness ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_7 <- sem(moderation_model_7,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleepiness","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_7, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_7, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_7 <- sem(moderation_model_7,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleepiness","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_7, moderation_fit_7) #p = 0.42, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------
+
+#Time in bed (1=<8, 2=8-9, 3=9-10, 3<10)
+
+#Moderation
+
+moderation_model_8 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  time_in_bed_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_8 <- sem(moderation_model_8,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("time_in_bed_cat","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_8, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_8, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_8 <- sem(moderation_model_8,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("time_in_bed_cat","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_8, moderation_fit_8) #p = 0.23, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------
+
+#Sleep Duration (7 categories)
+
+#Moderation
+
+moderation_model_9 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleep_duration_week ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_9 <- sem(moderation_model_9,
+                        data = gui_final,
+                        group = "online_behaviour_week_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_duration_week","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_9, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_9, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_9 <- sem(moderation_model_9,
+                                    data = gui_final,
+                                    group = "online_behaviour_week_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleep_duration_week","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_9, moderation_fit_9) #p = 0.21, so no evidence of significant moderation by online_behaviour_week_fac
+
+#---------------------------------------------------------------------------------
+
+#--------------Weekend Online Behaviour--------------------------------------------
+
+gui_final$online_behaviour_weekend_fac <- as.factor(gui_final$online_behaviour_weekend)
+
+#---------------------------------------------------------------------------------
+
+#Sleep Difficulty (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_1 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleep_difficulty_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_1 <- sem(moderation_model_1,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_difficulty_cat","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_1, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_1, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+#Comparing if group differences are significant
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_1 <- sem(moderation_model_1,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleep_difficulty_cat","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_1, moderation_fit_1) #p = 0.36, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------
+
+#Sleep Onset Difficulty (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_2 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleep_onset ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_2 <- sem(moderation_model_2,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_onset","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_2, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_2, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_2 <- sem(moderation_model_2,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleep_onset","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_2, moderation_fit_2) #p = 0.41, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#--------------------------------------------------------------------------------
+
+#WASO (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_3 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  WASO ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_3 <- sem(moderation_model_3,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("WASO","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_3, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_3, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_3 <- sem(moderation_model_3,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("WASO","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_3, moderation_fit_3) #p = 0.77, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#--------------------------------------------------------------------------------
+
+#Early Wake Up (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_4 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  early_wakeup ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_4 <- sem(moderation_model_4,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("early_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_4, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_4, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_4 <- sem(moderation_model_4,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("early_wakeup","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_4, moderation_fit_4) #p = 0.60, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
+
+#Difficulty waking Up (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_5 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  difficult_wakeup ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_5 <- sem(moderation_model_5,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("difficult_wakeup","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_5, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_5, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_5 <- sem(moderation_model_5,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("difficult_wakeup","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_5, moderation_fit_5) #p = 0.48, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
+
+#Sleep Disruption (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_6 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  disruption ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_6 <- sem(moderation_model_6,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("disruption","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_6, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_6, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_6 <- sem(moderation_model_6,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("disruption","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_6, moderation_fit_6) #p = 0.24, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
+
+#Sleepiness (1=yes, 2=no)
+
+#Moderation
+
+moderation_model_7 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  sleepiness ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_7 <- sem(moderation_model_7,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleepiness","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_7, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_7, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_7 <- sem(moderation_model_7,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleepiness","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_7, moderation_fit_7) #p = 0.51, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
+
+#Time in bed (1=<8, 2=8-9, 3=9-10, 3<10)
+
+#Moderation
+
+moderation_model_8 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+
+  # Structural regression model
+  time_in_bed_cat ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_8 <- sem(moderation_model_8,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("time_in_bed_cat","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_8, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_8, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_8 <- sem(moderation_model_8,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("time_in_bed_cat","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_8, moderation_fit_8) #p = 0.27, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
+
+#Sleep Duration (7 Categories)
+
+#Moderation
+
+moderation_model_9 <- '
+  # Measurement model
+  Restrictive_eating =~ weightloss_cat + dieting + exercise
+  Restrictive_eating ~~ 1*Restrictive_eating
+ 
+  # Structural regression model
+  sleep_duration_week ~ Restrictive_eating + gender + BMI_IOTF + household_income
+  
+  Restrictive_eating ~ gender + BMI_IOTF + household_income
+'
+
+moderation_fit_9 <- sem(moderation_model_9,
+                        data = gui_final,
+                        group = "online_behaviour_weekend_fac",
+                        estimator = "WLSMV",
+                        se = "robust",
+                        ordered = c("sleep_duration_week","dieting",
+                                    "exercise","weightloss_cat"),
+                        std.lv = TRUE)
+
+summary(moderation_fit_9, fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare = TRUE)
+
+modindices(moderation_fit_9, sort=TRUE, maximum.number=5, alpha=0.05) 
+
+# Constrain structural paths to be equal across groups
+moderation_fit_constrained_9 <- sem(moderation_model_9,
+                                    data = gui_final,
+                                    group = "online_behaviour_weekend_fac",
+                                    estimator = "WLSMV",
+                                    se = "robust",
+                                    ordered = c("sleep_duration_week","dieting",
+                                                "exercise","weightloss_cat"),
+                                    std.lv = TRUE,
+                                    group.equal = c("regressions"))
+
+lavTestLRT(moderation_fit_constrained_9, moderation_fit_9) #p = 0.32, so no evidence of significant moderation by online_behaviour_weekend_fac
+
+#---------------------------------------------------------------------------------------
